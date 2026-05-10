@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>운동 대시보드 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --p:#7B6CF6; --p2:#A89BFF; --pk:#FF7BAC;
+  --bg:#F2F0FF; --wh:#fff; --dk:#2D2B55; --gr:#9896B8;
+  --gold:#FFD700; --silver:#C0C0C0; --bronze:#CD7F32;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Apple SD Gothic Neo','맑은 고딕',-apple-system,sans-serif;
+  background:var(--bg);color:var(--dk);min-height:100vh;padding:24px 20px 60px}
+.wrap{max-width:1500px;margin:0 auto}
+
+/* OVERLAY */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);
+  display:flex;align-items:center;justify-content:center;z-index:1000}
+#overlay.hide{display:none}
+#setup-box{background:var(--wh);border-radius:24px;padding:36px 40px;
+  max-width:660px;width:94%;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
+#setup-box h2{font-size:1.5rem;color:var(--p);margin-bottom:8px}
+.sub{color:var(--gr);font-size:0.88rem;margin-bottom:24px;line-height:1.65}
+.step{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid #F0F0F8}
+.sn{min-width:28px;height:28px;border-radius:50%;background:var(--p);color:#fff;
+  font-size:0.82rem;font-weight:700;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-top:2px}
+.st{font-size:0.87rem;line-height:1.65;color:var(--dk)}
+.st b{color:var(--p)}
+.url-row{display:flex;gap:10px;margin-top:20px}
+#url-in{flex:1;padding:11px 14px;border:2px solid #E0E0F0;border-radius:10px;
+  font-size:0.85rem;font-family:inherit;outline:none;color:var(--dk);transition:border-color .2s}
+#url-in:focus{border-color:var(--p)}
+#conn-btn{padding:11px 20px;background:var(--p);color:#fff;border:none;border-radius:10px;
+  font-size:0.88rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .2s}
+#conn-btn:hover{background:var(--p2)}
+#setup-err{color:#E53E3E;font-size:0.82rem;margin-top:8px;min-height:20px}
+
+/* LOADING */
+#loading{position:fixed;inset:0;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:900}
+#loading.hide{display:none}
+.spin{width:46px;height:46px;border:4px solid #DDD;border-top-color:var(--p);
+  border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* APP */
+#app{display:none}
+#app.show{display:block}
+
+/* SYNC BAR */
+#sync-bar{display:flex;align-items:center;justify-content:space-between;
+  background:var(--wh);border-radius:12px;padding:10px 18px;margin-bottom:18px;
+  font-size:0.82rem;color:var(--gr);box-shadow:0 2px 10px rgba(123,108,246,.07)}
+.sleft{display:flex;align-items:center;gap:10px}
+.dot{width:8px;height:8px;border-radius:50%;background:#48BB78}
+.dot.blink{background:#ECC94B;animation:blink 1s infinite}
+.dot.err{background:#E53E3E}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.btn-s{background:none;border:1.5px solid #D0D0EE;border-radius:8px;
+  padding:5px 12px;font-size:.78rem;color:var(--gr);cursor:pointer;font-family:inherit;transition:all .15s}
+.btn-s:hover{border-color:var(--p);color:var(--p)}
+
+/* HEADER */
+.hdr{text-align:center;margin-bottom:22px}
+.hdr h1{font-size:1.9rem;font-weight:800;
+  background:linear-gradient(135deg,var(--p),var(--pk));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hdr p{color:var(--gr);font-size:.85rem;margin-top:5px}
+.wnav{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:12px}
+.abtn{width:38px;height:38px;border-radius:50%;border:none;background:var(--p);color:#fff;
+  font-size:1rem;cursor:pointer;box-shadow:0 4px 14px rgba(123,108,246,.38);transition:transform .15s}
+.abtn:hover{transform:scale(1.12)}
+.wtxt{font-size:1.25rem;font-weight:700;min-width:260px;text-align:center}
+.sheet-btn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;
+  padding:7px 18px;background:#34A853;color:#fff;border:none;border-radius:20px;
+  font-size:.82rem;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:none;
+  transition:background .2s}
+.sheet-btn:hover{background:#2D9148}
+
+/* STATS */
+.srow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.scard{background:var(--wh);border-radius:14px;padding:16px;text-align:center;
+  box-shadow:0 2px 12px rgba(123,108,246,.07);position:relative;overflow:hidden}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--p),var(--pk))}
+.sn2{font-size:2rem;font-weight:800;color:var(--p);line-height:1}
+.sl{font-size:.75rem;color:var(--gr);margin-top:5px}
+
+/* CARD */
+.card{background:var(--wh);border-radius:18px;padding:20px 22px;margin-bottom:18px;
+  box-shadow:0 4px 22px rgba(123,108,246,.09)}
+.ctitle{font-size:1.05rem;font-weight:700;color:var(--p);margin-bottom:14px;
+  display:flex;align-items:center;gap:7px}
+.ctitle span{font-size:.77rem;font-weight:400;color:var(--gr)}
+
+/* TABLE */
+.tscroll{overflow-x:auto;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+thead th{background:var(--p);color:#fff;padding:9px 7px;text-align:center;
+  white-space:nowrap;border:1px solid rgba(255,255,255,.12)}
+th.sun{background:#E8605A}
+th.sat{background:#3DBCB5}
+th.cname{background:#3C3C6A;min-width:70px;position:sticky;left:0;z-index:3}
+th.ccnt{background:#4C4C7A;min-width:68px}
+tbody tr:nth-child(even) td{background:#F7F7FF}
+tbody tr:hover td{background:#EAEAFF!important}
+td{padding:5px 7px;border:1px solid #E5E5F5;vertical-align:middle}
+td.tdname{font-weight:700;text-align:center;white-space:nowrap;
+  background:#F3F3FF!important;position:sticky;left:0;z-index:1;
+  font-size:.82rem;border-right:2px solid #CFCFEE}
+td.tdex{min-width:128px;font-size:.77rem;color:var(--dk);padding:5px 8px}
+td.tdex.done{background:#EFFFF5!important}
+td.tdcnt{text-align:center;font-weight:700;font-size:.8rem}
+.fires{font-size:.7rem;letter-spacing:-2px;line-height:1}
+.cntn{font-size:.88rem;color:var(--p);font-weight:700}
+
+/* BOTTOM */
+.grid2{display:grid;grid-template-columns:1fr 395px;gap:18px;align-items:start}
+.cbox{position:relative;height:660px}
+
+/* TOP5 */
+.top5{list-style:none}
+.ti{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:9px;
+  border-radius:14px;border-left:5px solid var(--p);
+  background:linear-gradient(135deg,#F9F9FF,#F1F1FF);transition:transform .15s}
+.ti:hover{transform:translateX(5px)}
+.ti:nth-child(1){border-left-color:var(--gold);background:linear-gradient(135deg,#FFFDE4,#FFF8C0)}
+.ti:nth-child(2){border-left-color:var(--silver);background:linear-gradient(135deg,#F5F5F5,#EAEAEA)}
+.ti:nth-child(3){border-left-color:var(--bronze);background:linear-gradient(135deg,#FBF0E0,#F5E0C8)}
+.tr2{font-size:1.5rem;min-width:34px;text-align:center}
+.tn{font-size:1rem;font-weight:700;flex:1}
+.td2{font-size:.82rem;color:var(--gr);white-space:nowrap}
+.tdc{font-size:1.2rem}
+.tied{display:none;margin-top:12px;font-size:.77rem;color:var(--gr);
+  background:#F8F8FF;border-radius:8px;padding:9px 12px;text-align:center;line-height:1.55}
+
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+@media(max-width:620px){
+  body{padding:14px 12px 50px}
+  .srow{grid-template-columns:repeat(2,1fr);gap:10px}
+  .scard{padding:12px 10px}
+  .sn2{font-size:1.5rem}
+  .wtxt{font-size:.95rem;min-width:0}
+  .hdr h1{font-size:1.35rem}
+  .wnav{gap:10px}
+  .abtn{width:34px;height:34px;font-size:.9rem}
+  .card{padding:14px 13px}
+  .ctitle{font-size:.92rem}
+  .cbox{height:420px}
+  table{font-size:.72rem}
+  td.tdex{min-width:80px;font-size:.7rem}
+  td.tdname{font-size:.75rem}
+  #sync-bar{flex-direction:column;gap:8px;align-items:flex-start;padding:10px 13px}
+  .tn{font-size:.9rem}
+  .tr2{font-size:1.2rem;min-width:26px}
+  .setup-box{padding:24px 18px}
+}
+@media(max-width:400px){
+  .hdr h1{font-size:1.15rem}
+  .srow{grid-template-columns:repeat(2,1fr);gap:8px}
+  .sn2{font-size:1.3rem}
+}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="overlay">
+  <div id="setup-box">
+    <h2>📊 구글 시트 연동 설정</h2>
+    <p class="sub">
+      CSV 링크만 붙여넣으면 끝! Apps Script 설정 불필요 🎉<br>
+      데이터 입력은 구글 시트에서 직접 하고, 대시보드는 30초마다 자동 업데이트돼요.
+    </p>
+
+    <div class="step">
+      <div class="sn">1</div>
+      <div class="st">구글 시트 열기 → 상단 메뉴 <b>파일 → 공유 → 웹에 게시</b></div>
+    </div>
+    <div class="step">
+      <div class="sn">2</div>
+      <div class="st">게시 형식 <b>CSV</b> 선택 → <b>게시</b> 클릭 → 링크 복사</div>
+    </div>
+    <div class="step">
+      <div class="sn">3</div>
+      <div class="st">아래에 붙여넣기 (이미 있으면 바로 입력 가능)</div>
+    </div>
+
+    <div class="url-row">
+      <input id="url-in" type="text"
+        placeholder="https://docs.google.com/spreadsheets/.../pub?output=csv" />
+      <button id="conn-btn" onclick="doConnect()">연결하기 🔗</button>
+    </div>
+    <div id="setup-err"></div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loading" class="hide">
+  <div class="spin"></div>
+  <p style="color:var(--gr);font-size:.9rem">구글 시트 데이터 불러오는 중...</p>
+</div>
+
+<!-- APP -->
+<div class="wrap" id="app">
+
+  <div id="sync-bar">
+    <div class="sleft">
+      <div class="dot" id="sdot"></div>
+      <span id="smsg">연결 중...</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-s" onclick="doRefresh()">🔄 새로고침</button>
+      <button class="btn-s" onclick="openSetup()">⚙️ 설정</button>
+    </div>
+  </div>
+
+  <div class="hdr">
+    <h1>🏃‍♀️ 우리들의 운동 대시보드 💪</h1>
+    <p>구글 시트에 운동 기록을 입력하면 30초마다 자동으로 업데이트돼요</p>
+    <div class="wnav">
+      <button class="abtn" onclick="prevMonth()">◀</button>
+      <span class="wtxt" id="wlbl"></span>
+      <button class="abtn" onclick="nextMonth()">▶</button>
+    </div>
+    <a id="sheet-link" class="sheet-btn" href="#" target="_blank" style="margin-top:12px;display:inline-flex">
+      📝 구글 시트에서 데이터 입력하기
+    </a>
+  </div>
+
+  <div class="srow">
+    <div class="scard"><div class="sn2" id="sm">—</div><div class="sl">👥 총 멤버</div></div>
+    <div class="scard"><div class="sn2" id="sa">—</div><div class="sl">🏅 이달 개근자</div></div>
+    <div class="scard"><div class="sn2" id="sav">—</div><div class="sl">⭐ 평균 참여율</div></div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">📋 월별 운동 결산
+      <span>(구글 시트 데이터 · 30초 자동 갱신)</span>
+    </div>
+    <div class="tscroll"><table id="etbl"></table></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="ctitle">📊 누적 운동 일수 순위</div>
+      <div class="cbox"><canvas id="bchart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">🏆 Top 5 운동 챔피언</div>
+      <ul class="top5" id="t5ul"></ul>
+      <div class="tied" id="tied"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+
+const DAY  = ['일','월','화','수','목','금','토'];
+const RICO = ['🥇','🥈','🥉','4️⃣','5️⃣'];
+const RDEC = ['👑✨🎊💫','🎈🎉❤️🥳','💪🔥⭐🌟','💗🌸🎀🎵','😊👏🙌💝'];
+const SKIP = ['운동 요약','비고','memo','합계','총계'];
+
+let CSV_URL  = localStorage.getItem('ex_csv_v3') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQdqWY-ykwTSqWgWjUp18E-k_EHoJafIZszkNfXUw8Ec4OlQAUwI9Hmwpb2ncStDH19hACkhKpgV_oe/pub?output=csv';
+let exData   = {};
+let members  = [];
+let barChart = null;
+var _now = new Date();
+let curMonth = new Date(_now.getFullYear(), _now.getMonth(), 1); // 현재 달
+let timer    = null;
+
+// ── CSV 파서 ──
+function parseCSV(text) {
+  var raw = text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+
+  function splitRow(line) {
+    var cells=[], cell='', q=false;
+    for (var i=0; i<line.length; i++) {
+      var c=line[i];
+      if (c==='"') {
+        if (q && line[i+1]==='"') { cell+='"'; i++; }
+        else q=!q;
+      } else if (c===',' && !q) {
+        cells.push(cell.trim()); cell='';
+      } else { cell+=c; }
+    }
+    cells.push(cell.trim());
+    return cells;
+  }
+
+  var lines=[], cur='', inQ=false;
+  for (var i=0; i<raw.length; i++) {
+    var ch=raw[i];
+    if (ch==='"') { if (inQ && raw[i+1]==='"') { cur+='"'; i++; } else inQ=!inQ; }
+    else if (ch==='\n' && !inQ) { lines.push(cur); cur=''; }
+    else cur+=ch;
+  }
+  if (cur) lines.push(cur);
+
+  var rows = lines.map(function(l){ return splitRow(l); });
+
+  // 헤더 행 찾기 (이름들이 있는 첫 번째 행)
+  var hRow=0;
+  for (var r=0; r<Math.min(6,rows.length); r++) {
+    if (rows[r][0] && rows[r][0].trim()==='날짜') { hRow=r; break; }
+  }
+
+  var headers=rows[hRow];
+
+  // A열(0번)이 '날짜'/빈칸이면 이름은 1번부터, 데이터도 1번부터 (일반 구조)
+  // A열(0번)이 사람 이름이면 이름은 0번부터, 데이터는 1번부터 (시트 구조: A1=이름, A2=날짜)
+  var h0 = headers[0] ? headers[0].trim() : '';
+  var startCol = (h0==='' || h0==='날짜' || h0==='이름') ? 1 : 0;
+
+  members=[];
+  var memberCols=[]; // 각 멤버의 실제 열 번호 저장
+  for (var c=startCol; c<headers.length; c++) {
+    var nm=headers[c]?headers[c].trim():'';
+    if (!nm) continue;
+    if (SKIP.indexOf(nm)!==-1) continue;
+    if (/^[\d\s\-\+\(\),\.보천만]+$/.test(nm)) continue; // 숫자·걸음수·전화번호 제외
+    members.push(nm);
+    memberCols.push(c); // 헤더에서 이 멤버가 있는 실제 열 번호
+  }
+
+  // ── 진단 로그 ──
+  console.log('=== CSV 구조 진단 ===');
+  console.log('헤더행 인덱스:', hRow);
+  console.log('헤더 첫 5칸:', headers.slice(0,5).map(function(h){return '"'+(h||'')+('"')}));
+  console.log('멤버 수:', members.length);
+  var colMap={};
+  members.forEach(function(m,i){ colMap[m]=memberCols[i]; });
+  console.log('이름→열번호 매핑(처음5명):', JSON.stringify(members.slice(0,5).reduce(function(o,m){ o[m]=colMap[m]; return o; },{})));
+  console.log('박지나 열번호:', colMap['박지나'], '/ 이재경 열번호:', colMap['이재경']);
+
+  exData={};
+  for (var r2=hRow+1; r2<rows.length; r2++) {
+    var row=rows[r2];
+    if (!row[0]||!row[0].trim()) continue;
+    var dk=parseDateStr(row[0].trim());
+    if (!dk) continue;
+    exData[dk]={};
+    for (var ci=0; ci<members.length; ci++) {
+      var col=memberCols[ci];
+      var val=row[col]?row[col].trim():'';
+      if (val) exData[dk][members[ci]]=val;
+    }
+  }
+
+  // 5월 이재경·박지나 진단
+  var may5=Object.keys(exData).filter(function(k){ return k.startsWith('2026-05'); }).sort();
+  console.log('5월 데이터 날짜 수:', may5.length);
+  var pj=[],jk=[];
+  may5.forEach(function(k){ if(exData[k]['박지나']) pj.push(k.slice(5)+':'+exData[k]['박지나']); });
+  may5.forEach(function(k){ if(exData[k]['이재경']) jk.push(k.slice(5)+':'+exData[k]['이재경']); });
+  console.log('박지나 5월 데이터('+pj.length+'일):', pj);
+  console.log('이재경 5월 데이터('+jk.length+'일):', jk);
+}
+
+function parseDateStr(s) {
+  var m=s.match(/(\d{1,2})[\/\-](\d{1,2})/);
+  if (m) return '2026-'+String(+m[1]).padStart(2,'0')+'-'+String(+m[2]).padStart(2,'0');
+  return null;
+}
+
+// ── 날짜 유틸 ──
+function toKey(d) {
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function fmtMonth(d) {
+  return d.getFullYear()+'년 '+(d.getMonth()+1)+'월';
+}
+function prevMonth(){ curMonth=new Date(curMonth.getFullYear(), curMonth.getMonth()-1, 1); renderAll(); }
+function nextMonth(){ curMonth=new Date(curMonth.getFullYear(), curMonth.getMonth()+1, 1); renderAll(); }
+
+// 해당 월에 데이터가 있는 날짜 목록
+function getMonthDataDays(year, month) {
+  return Object.keys(exData).filter(function(dk){
+    var d=new Date(dk);
+    return d.getFullYear()===year && d.getMonth()===month;
+  }).sort();
+}
+// 해당 월 멤버별 운동일수
+function cntMonthDays(p, year, month) {
+  return getMonthDataDays(year, month).reduce(function(n, dk){
+    return n+(exData[dk][p]&&exData[dk][p].trim()?1:0);
+  }, 0);
+}
+
+// ── 누적 ──
+function cntDays(p){
+  return Object.values(exData).reduce(function(n,d){ return n+(d[p]&&d[p].trim()?1:0); },0);
+}
+function allDays(){ var r={}; members.forEach(function(p){ r[p]=cntDays(p); }); return r; }
+
+// ── 상태 표시 ──
+function setSS(type,msg){
+  document.getElementById('sdot').className='dot'+(type==='blink'?' blink':type==='err'?' err':'');
+  document.getElementById('smsg').textContent=msg;
+}
+
+// ── CSV fetch ──
+async function fetchCSV(url) {
+  url=url||CSV_URL;
+  if (!url) return false;
+  try {
+    var sep=url.includes('?')?'&':'?';
+    var res=await fetch(url+sep+'_='+Date.now());
+    if (!res.ok) return false;
+    var text=await res.text();
+    if (text.trim().startsWith('<!')) return false;
+    parseCSV(text);
+    return true;
+  } catch(e) { return false; }
+}
+
+// ── 자동 갱신 ──
+function startAuto(){
+  clearInterval(timer);
+  timer=setInterval(async function(){
+    var ok=await fetchCSV();
+    if (ok){
+      setSS('','자동 동기화 · '+new Date().toLocaleTimeString('ko-KR'));
+      renderChart(); renderTop5(); renderStats();
+    }
+  },30000);
+}
+
+async function doRefresh(){
+  setSS('blink','동기화 중...');
+  var ok=await fetchCSV();
+  if (ok){ setSS('','동기화 완료 ✓ · '+new Date().toLocaleTimeString('ko-KR')); renderAll(); }
+  else    { setSS('err','동기화 실패 ✗'); }
+}
+
+// ── 설정 ──
+function openSetup(){
+  document.getElementById('url-in').value=CSV_URL;
+  document.getElementById('setup-err').textContent='';
+  document.getElementById('overlay').classList.remove('hide');
+}
+
+async function doConnect(){
+  var url=document.getElementById('url-in').value.trim();
+  if (!url||!url.includes('google.com')){
+    document.getElementById('setup-err').textContent='⚠️ 구글 시트 CSV 링크를 입력해 주세요';
+    return;
+  }
+  if (!url.includes('output=csv')&&!url.includes('format=csv'))
+    url+=(url.includes('?')?'&':'?')+'output=csv';
+
+  document.getElementById('conn-btn').textContent='확인 중...';
+  document.getElementById('setup-err').textContent='';
+
+  var ok=await fetchCSV(url);
+  if (ok){
+    CSV_URL=url;
+    localStorage.setItem('ex_csv_v3',url);
+    document.getElementById('overlay').classList.add('hide');
+    startMainApp();
+  } else {
+    document.getElementById('setup-err').textContent
+      ='❌ 연결 실패. 시트가 공개(웹에 게시)로 설정되었는지 확인해 주세요.';
+  }
+  document.getElementById('conn-btn').textContent='연결하기 🔗';
+}
+
+// ── 앱 시작 ──
+async function startMainApp(){
+  document.getElementById('overlay').classList.add('hide');
+  document.getElementById('loading').classList.remove('hide');
+  document.getElementById('app').classList.remove('show');
+
+  setSS('blink','데이터 불러오는 중...');
+  var ok=await fetchCSV();
+
+  document.getElementById('loading').classList.add('hide');
+  document.getElementById('app').classList.add('show');
+  setSS(ok?'':'err', ok?'구글 시트 연결됨 ✓':'연결 실패 — ⚙️ 설정을 확인해 주세요');
+
+  // 구글 시트 편집 링크
+  document.getElementById('sheet-link').href='https://docs.google.com/spreadsheets/d/e/2PACX-1vQdqWY-ykwTSqWgWjUp18E-k_EHoJafIZszkNfXUw8Ec4OlQAUwI9Hmwpb2ncStDH19hACkhKpgV_oe/pubhtml';
+
+  renderAll();
+  startAuto();
+}
+
+// ── 테이블 ──
+function escH(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function cntH(n){
+  if (!n) return '<span style="color:#CCC">—</span>';
+  return '<div class="fires">'+'🔥'.repeat(Math.min(n,7))+'</div>'
+        +'<div class="cntn">'+n+'일</div>';
+}
+
+function renderTable(){
+  var tbl=document.getElementById('etbl');
+  var yr=curMonth.getFullYear(), mo=curMonth.getMonth();
+  var dataDays=getMonthDataDays(yr, mo);
+  var total=dataDays.length;
+
+  // 멤버별 이달 운동일수 계산 후 정렬
+  var ranked=members.map(function(p){
+    var days=cntMonthDays(p, yr, mo);
+    var rate=total>0?Math.round(days/total*100):0;
+    var full=(total>0 && days===total);
+    return {name:p, days:days, rate:rate, full:full};
+  }).sort(function(a,b){ return b.days-a.days || a.name.localeCompare(b.name); });
+
+  var MEDALS=['🥇','🥈','🥉'];
+  var h='<thead><tr>'
+    +'<th style="width:42px;text-align:center">순위</th>'
+    +'<th class="cname" style="min-width:80px">이름</th>'
+    +'<th style="min-width:70px;text-align:center">운동일수</th>'
+    +'<th style="min-width:110px;text-align:center">참여율</th>'
+    +'<th style="width:52px;text-align:center">개근</th>'
+    +'</tr></thead><tbody>';
+
+  ranked.forEach(function(m, i){
+    var rank=i<3?MEDALS[i]:(i+1)+'위';
+    var barW=Math.round(m.rate);
+    var barColor=m.full?'#48BB78':i<3?'#FFD700':'var(--p)';
+    h+='<tr>'
+      +'<td style="text-align:center;font-size:'+(i<3?'1.3rem':'.88rem')+'">'+rank+'</td>'
+      +'<td class="tdname" style="font-size:.88rem">'+escH(m.name)+'</td>'
+      +'<td style="text-align:center;font-weight:700;color:var(--p)">'+m.days+'일'
+        +(total>0?'<br><small style="color:var(--gr);font-weight:400">/'+total+'일</small>':'')+'</td>'
+      +'<td style="padding:6px 10px">'
+        +'<div style="display:flex;align-items:center;gap:7px">'
+        +'<div style="flex:1;height:10px;background:#EEE;border-radius:5px;overflow:hidden">'
+        +'<div style="height:100%;width:'+barW+'%;background:'+barColor+';border-radius:5px;transition:width .4s"></div>'
+        +'</div>'
+        +'<span style="font-size:.8rem;font-weight:700;color:var(--dk);min-width:34px">'+m.rate+'%</span>'
+        +'</div></td>'
+      +'<td style="text-align:center;font-size:1.1rem">'+(m.full?'🌟':'')+'</td>'
+      +'</tr>';
+  });
+  tbl.innerHTML=h+'</tbody>';
+}
+
+// ── 차트 ──
+function renderChart(){
+  var cum=allDays();
+  var sorted=members.map(function(p){return{n:p,d:cum[p]};}).sort(function(a,b){return b.d-a.d;});
+  var labels=sorted.map(function(x){return x.n;});
+  var vals  =sorted.map(function(x){return x.d;});
+  var colors=vals.map(function(_,i){
+    return i===0?'rgba(255,215,0,.87)':i===1?'rgba(192,192,192,.87)':
+           i===2?'rgba(205,127,50,.87)':i<5?'rgba(123,108,246,.82)':'rgba(123,108,246,.42)';
+  });
+  if (barChart){
+    barChart.data.labels=labels;
+    barChart.data.datasets[0].data=vals;
+    barChart.data.datasets[0].backgroundColor=colors;
+    barChart.update('none'); return;
+  }
+  var ctx=document.getElementById('bchart').getContext('2d');
+  barChart=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[{label:'누적 운동일',data:vals,backgroundColor:colors,borderRadius:6,borderSkipped:false}]},
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return' '+c.raw+'일 운동';}}}},
+      scales:{
+        x:{beginAtZero:true,ticks:{stepSize:1,font:{size:11}},grid:{color:'rgba(0,0,0,.04)'},
+          title:{display:true,text:'누적 운동 일수',font:{size:11},color:'#888'}},
+        y:{ticks:{font:{size:12},color:'#333'}}
+      },animation:{duration:350}
+    }
+  });
+}
+
+// ── Top5 ──
+function renderTop5(){
+  var cum=allDays();
+  var sorted=members.map(function(p){return{n:p,d:cum[p]};})
+    .filter(function(x){return x.d>0;})
+    .sort(function(a,b){return b.d-a.d;});
+  var top5=sorted.slice(0,5), maxD=top5.length?top5[0].d:0;
+
+  document.getElementById('t5ul').innerHTML=top5.length
+    ? top5.map(function(it,i){
+        return '<li class="ti"><span class="tr2">'+RICO[i]+'</span>'
+          +'<span class="tn">'+escH(it.n)+'</span>'
+          +'<span class="td2">'+it.d+'일</span>'
+          +'<span class="tdc">'+RDEC[i]+'</span></li>';
+      }).join('')
+    : '<li style="padding:20px;text-align:center;color:#bbb">아직 기록이 없어요 💪</li>';
+
+  var tiedEl=document.getElementById('tied');
+  var tiedAll=sorted.filter(function(x){return x.d===maxD;});
+  if (tiedAll.length>1&&maxD>0){
+    tiedEl.textContent='🎖 공동 '+maxD+'일: '+tiedAll.map(function(x){return x.n;}).join(', ')+' 모두 최고 💪';
+    tiedEl.style.display='block';
+  } else tiedEl.style.display='none';
+}
+
+// ── 통계 (월별) ──
+function renderStats(){
+  var yr=curMonth.getFullYear(), mo=curMonth.getMonth();
+  var dataDays=getMonthDataDays(yr, mo);
+  var total=dataDays.length;
+
+  // 개근자: 이달 기록된 모든 날 다 운동한 사람
+  var fullCnt=members.filter(function(p){
+    return total>0 && cntMonthDays(p, yr, mo)===total;
+  }).length;
+
+  // 평균 참여율
+  var rates=members.map(function(p){
+    return total>0?cntMonthDays(p, yr, mo)/total*100:0;
+  });
+  var avgRate=members.length&&total>0
+    ?(rates.reduce(function(a,b){return a+b;},0)/members.length).toFixed(0)+'%'
+    :'—';
+
+  document.getElementById('sm').textContent  = members.length;
+  document.getElementById('sa').textContent  = fullCnt+'명';
+  document.getElementById('sav').textContent = avgRate;
+}
+
+// ── 전체 렌더 ──
+function renderAll(){
+  document.getElementById('wlbl').textContent=fmtMonth(curMonth);
+  renderTable(); renderChart(); renderTop5(); renderStats();
+}
+
+// ── 초기화 ──
+if (CSV_URL) {
+  startMainApp();
+}
+</script>
+</body>
+</html>
